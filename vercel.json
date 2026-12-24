@@ -1,1 +1,1 @@
-{"buildCommand":null,"cleanUrls":true,"framework":null,"outputDirectory":"."}
+{"buildCommand":null,"cleanUrls":true,"framework":null,"outputDirectory":".","rewrites":[{"destination":"https://legacyos-6bb5f.firebaseapp.com/__/auth/:path*","source":"/__/auth/:path*"}]}
