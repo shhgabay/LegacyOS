@@ -1,45 +1,970 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LEGACY_OS // V9_FINAL_BOOT</title>
-    <script src="https://js-dos.com/6.22/current/js-dos.js"></script>
-    <style>
-        body { background: #000; color: #00ff41; font-family: monospace; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; }
-        #status { padding: 15px; font-size: 14px; border-bottom: 2px solid #00ff41; text-align: center; background: #0a0a0a; }
-        #dos-container { flex-grow: 1; width: 100vw; height: 70vh; background: #000; }
-        .controls { padding: 40px 20px; background: #000; display: flex; justify-content: center; }
-        #btn-start { 
-            background: #00ff41; color: #000; border: none; padding: 20px 60px; 
-            font-weight: bold; font-size: 1.2rem; border-radius: 10px; cursor: pointer;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegacyOS — ארקייד DOS</title>
+<meta name="description" content="LegacyOS: מסוף DOS רטרו בדפדפן. ספריית משחקים, העלאת ZIP משלך, שליטה מלאה ומקלדת מגע.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="js-dos.css">
+<style>
+:root{
+  --bg:#000;--panel:#0a0f0a;--panel2:#0d150d;--ink:#00ff41;--ink-dim:#00b32d;
+  --ink-soft:#7dff9e;--line:#00ff41;--accent:#00ff41;--accent-ink:#000;
+  --danger:#ff5252;--warn:#ffd54f;--muted:#4d7a57;--shadow:rgba(0,255,65,.25);
+}
+body[data-theme="amber"]{--bg:#140c00;--panel:#1d1200;--panel2:#261800;--ink:#ffb000;--ink-dim:#cc8a00;--ink-soft:#ffd27d;--line:#ffb000;--accent:#ffb000;--muted:#8a6a2d;--shadow:rgba(255,176,0,.25)}
+body[data-theme="dosblue"]{--bg:#0000aa;--panel:#00008a;--panel2:#0000c4;--ink:#ffffff;--ink-dim:#c0c0ff;--ink-soft:#ffff55;--line:#ffffff;--accent:#ffff55;--accent-ink:#0000aa;--muted:#9a9aff;--shadow:rgba(255,255,255,.3)}
+body[data-theme="neon"]{--bg:#12001f;--panel:#1c0033;--panel2:#270047;--ink:#ff2fd6;--ink-dim:#c400a5;--ink-soft:#6ff7ff;--line:#ff2fd6;--accent:#6ff7ff;--accent-ink:#12001f;--muted:#9a5fb8;--shadow:rgba(255,47,214,.35)}
+body[data-theme="paper"]{--bg:#f4ecd8;--panel:#fffaf0;--panel2:#efe3c8;--ink:#1c2b1c;--ink-dim:#3d5a3d;--ink-soft:#0a6b2d;--line:#1c2b1c;--accent:#0a6b2d;--accent-ink:#fff;--muted:#6b7a6b;--shadow:rgba(28,43,28,.2)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Courier New",ui-monospace,monospace;min-height:100dvh;display:flex;flex-direction:column}
+button,input,select{font:inherit}
+button{min-height:48px;cursor:pointer;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px 16px;font-weight:bold}
+button:hover{background:var(--panel2)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--ink-soft);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.danger{border-color:var(--danger);color:var(--danger)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{min-height:48px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:10px 12px}
+a{color:var(--ink-soft)}
+header{border-bottom:2px solid var(--line);padding:14px 18px;background:var(--panel);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.logo{font-size:clamp(1.3rem,4vw,2rem);font-weight:bold;letter-spacing:1px;text-shadow:0 0 12px var(--shadow)}
+.logo small{display:block;font-size:.8rem;color:var(--ink-dim);letter-spacing:2px}
+.head-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#statusbar{padding:8px 18px;border-bottom:1px dashed var(--line);font-size:.9rem;color:var(--ink-soft);background:var(--panel2);display:flex;gap:16px;flex-wrap:wrap}
+main{flex:1;width:min(1200px,100%);margin:0 auto;padding:18px}
+.scanlines{position:relative}
+.scanlines::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.14) 2px 3px);z-index:50}
+body[data-theme="paper"].scanlines::after{display:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.toolbar input[type="search"]{flex:1 1 220px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{min-height:48px;border-radius:999px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 18px var(--shadow)}
+.card h3{margin:0;font-size:1.25rem;word-break:break-word}
+.card .art{font-size:2.6rem;line-height:1;text-align:center;padding:14px;border:1px dashed var(--line);border-radius:8px;background:var(--panel2)}
+.meta{color:var(--muted);font-size:.88rem;line-height:1.7}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.card .row button{flex:1}
+.dropzone{border:3px dashed var(--line);border-radius:12px;padding:26px;text-align:center;background:var(--panel);margin-bottom:16px}
+.dropzone.drag{background:var(--panel2);box-shadow:0 0 24px var(--shadow)}
+.panel{border:2px solid var(--line);border-radius:12px;background:var(--panel);padding:18px;margin-bottom:16px}
+.panel h2{margin-top:0}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.settings-grid label{display:flex;flex-direction:column;gap:6px;font-weight:bold}
+.hidden{display:none!important}
+#player-wrap{border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 24px var(--shadow)}
+#dos-container{width:100%;height:min(72dvh,760px);min-height:340px;background:#000;position:relative}
+#dos-container .jsdos-root{width:100%;height:100%}
+.player-bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:var(--panel);border-top:2px solid var(--line);align-items:center}
+.player-bar .spacer{flex:1}
+input[type="range"]{min-height:48px;accent-color:var(--accent)}
+.progress{height:18px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel2)}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.error{border:2px solid var(--danger);color:var(--danger);border-radius:12px;padding:16px;background:var(--panel)}
+.touchpad{display:grid;grid-template-columns:repeat(3,72px);gap:8px;justify-content:center;padding:14px;background:var(--panel)}
+.touchpad button{min-height:64px;font-size:1.3rem;touch-action:none;user-select:none;-webkit-user-select:none}
+.touchpad .wide{grid-column:span 3;font-size:1rem}
+footer{border-top:2px solid var(--line);padding:18px;text-align:center;background:var(--panel);line-height:1.9}
+.boot{white-space:pre-wrap;line-height:1.8;min-height:180px}
+dialog{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;max-width:min(560px,92vw);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:12px 18px;z-index:60;box-shadow:0 0 20px var(--shadow);max-width:92vw;text-align:center}
+[dir="rtl"] .toast{transform:translateX(50%)}
+@media (max-width:640px){
+  main{padding:12px}
+  #dos-container{height:58dvh;min-height:300px}
+  .grid{grid-template-columns:1fr}
+  .touchpad{grid-template-columns:repeat(3,1fr)}
+  header{justify-content:center;text-align:center}
+}
+</style>
 </head>
-<body>
+<body class="scanlines" data-theme="matrix">
+<header>
+  <div class="logo">LEGACY_OS<small>V10 // DOS ARCADE</small></div>
+  <div class="head-tools">
+    <label>ערכת נושא
+      <select id="theme-select" aria-label="ערכת נושא">
+        <option value="matrix">מטריקס ירוק (מקורי)</option>
+        <option value="amber">ענבר טרמינל</option>
+        <option value="dosblue">כחול DOS</option>
+        <option value="neon">סגול ניאון</option>
+        <option value="paper">נייר בהיר</option>
+      </select>
+    </label>
+    <button id="btn-settings" type="button">⚙️ הגדרות</button>
+    <button id="btn-help" type="button">❓ עזרה</button>
+  </div>
+</header>
+<div id="statusbar" role="status" aria-live="polite">
+  <span id="status-text">LEGACY_OS // SYSTEM_READY</span>
+  <span id="stats-text"></span>
+  <span id="net-text"></span>
+</div>
 
-    <div id="status">LEGACY_OS // SYSTEM_READY</div>
-    <div id="dos-container"></div>
+<main>
+  <section id="boot-panel" class="panel" aria-label="אתחול">
+    <div id="boot-text" class="boot"></div>
+    <button id="btn-skip-boot" type="button">דלג על האתחול ⏭️</button>
+  </section>
 
-    <div class="controls" id="ctrl-panel">
-        <button id="btn-start" onclick="startLegacy()">START_BUBBLE</button>
+  <section id="library-view" class="hidden" aria-label="ספריית משחקים">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="🔎 חיפוש משחק…" aria-label="חיפוש משחק">
+      <select id="sort" aria-label="מיון">
+        <option value="name">מיון: שם</option>
+        <option value="recent">מיון: שוחק לאחרונה</option>
+        <option value="plays">מיון: הכי משוחק</option>
+        <option value="added">מיון: נוסף לאחרונה</option>
+      </select>
+      <button id="btn-upload" class="primary" type="button">➕ הוסף משחק ZIP</button>
+      <input id="file-input" type="file" accept=".zip,.jsdos" multiple class="hidden" aria-label="בחירת קובץ משחק">
     </div>
+    <div class="chips" role="group" aria-label="סינון">
+      <button class="chip" data-filter="all" aria-pressed="true" type="button">הכול</button>
+      <button class="chip" data-filter="favorites" aria-pressed="false" type="button">⭐ מועדפים</button>
+      <button class="chip" data-filter="recent" aria-pressed="false" type="button">🕘 שוחק לאחרונה</button>
+      <button class="chip" data-filter="uploaded" aria-pressed="false" type="button">💾 שלי</button>
+      <button class="chip" data-filter="builtin" aria-pressed="false" type="button">🕹️ מובנים</button>
+    </div>
+    <section class="panel" aria-label="ענן והוספת תוכן">
+      <h2>☁️ הספרייה שלי בענן</h2>
+      <p id="cloud-status" class="meta">בודק חיבור לענן…</p>
+      <div class="toolbar">
+        <button id="btn-signin" class="primary" type="button">התחבר עם Google</button>
+        <button id="btn-signout" class="hidden" type="button">התנתק</button>
+        <button id="btn-sync-now" class="hidden" type="button">🔄 סנכרן עכשיו</button>
+      </div>
+      <p class="meta">מה נשמר בשרת: שמות המשחקים, מועדפים, סטטיסטיקה והגדרות.
+      קבצי ZIP גדולים נשארים במכשיר הזה בלבד.</p>
+      <h3>➕ הוספת תוכן בקלות</h3>
+      <form id="add-form">
+        <div class="settings-grid">
+          <label>שם המשחק <input id="add-name" required maxlength="60" placeholder="למשל: המשחק שלי"></label>
+          <label>כתובת חבילה חופשית (https) <input id="add-url" type="url" required placeholder="https://…/game.jsdos"></label>
+          <label>קטגוריה <input id="add-category" maxlength="30" placeholder="הרפתקה / פאזל / שלי"></label>
+          <label>תיאור קצר <input id="add-desc" maxlength="160" placeholder="משפט אחד"></label>
+        </div>
+        <div class="toolbar" style="margin-top:12px">
+          <button class="primary" type="submit">שמור בספרייה</button>
+        </div>
+      </form>
+    </section>
+    <div id="dropzone" class="dropzone" tabindex="0">
+      <p><strong>גרור לכאן קובץ ZIP או ‎.jsdos של משחק DOS משלך</strong></p>
+      <p class="meta">הקובץ נשמר רק במכשיר הזה (IndexedDB) ולא נשלח לשום שרת. רק משחקים חופשיים או משלך.</p>
+    </div>
+    <div id="game-grid" class="grid"></div>
+    <p id="empty-text" class="meta hidden">לא נמצאו משחקים בסינון הזה.</p>
+  </section>
 
-    <script>
-        function startLegacy() {
-            const status = document.getElementById("status");
-            document.getElementById("btn-start").style.display = "none";
-            status.innerText = "CONNECTING... PLEASE WAIT (UP TO 30 SEC)";
+  <section id="settings-view" class="panel hidden" aria-label="הגדרות">
+    <h2>⚙️ הגדרות</h2>
+    <div class="settings-grid">
+      <label>עוצמת קול <span id="vol-label"></span>
+        <input id="set-volume" type="range" min="0" max="100" step="1">
+      </label>
+      <label>מנוע
+        <select id="set-backend"><option value="dosbox">DOSBox</option><option value="dosboxX">DOSBox-X</option></select>
+      </label>
+      <label>יחס תצוגה
+        <select id="set-aspect"><option value="4/3">4:3 קלאסי</option><option value="AsIs">כמו המקור</option><option value="16/9">16:9</option><option value="Fit">מלא את המסך</option></select>
+      </label>
+      <label>רינדור
+        <select id="set-render"><option value="pixelated">פיקסלים חדים</option><option value="smooth">חלק</option></select>
+      </label>
+      <label>מהירות מעבד (cycles)
+        <select id="set-cycles"><option value="auto">אוטומטי</option><option value="3000">איטי 3000</option><option value="12000">רגיל 12000</option><option value="40000">מהיר 40000</option><option value="max">מקסימום</option></select>
+      </label>
+      <label>לכידת עכבר
+        <select id="set-mouse"><option value="off">כבוי</option><option value="on">דלוק</option></select>
+      </label>
+    </div>
+    <div class="toolbar" style="margin-top:16px">
+      <button id="btn-export" type="button">⬇️ ייצוא ספרייה (JSON)</button>
+      <button id="btn-import" type="button">⬆️ ייבוא ספרייה</button>
+      <input id="import-input" type="file" accept="application/json" class="hidden">
+      <button id="btn-clear" class="danger" type="button">🗑️ מחיקת כל הנתונים מהמכשיר</button>
+      <button id="btn-close-settings" class="primary" type="button">סגור</button>
+    </div>
+    <p class="meta">הייצוא שומר שמות, מועדפים, סטטיסטיקה והגדרות. קבצי המשחקים עצמם נשארים במכשיר ולא מיוצאים.</p>
+  </section>
 
-            // חזרה להגדרות הדיפולט שראינו שהתחילו להגיב
-            Dos(document.getElementById("dos-container")).ready(function (fs, main) {
-                status.innerText = "LOADING GAME...";
-                fs.extract("https://js-dos.com/6.22/current/test/bubble.zip").then(function () {
-                    status.innerText = "RUNNING!";
-                    main(["-c", "bubble.exe"]);
-                });
-            });
+  <section id="player-view" class="hidden" aria-label="נגן משחק">
+    <h2 id="player-title"></h2>
+    <div id="load-panel" class="panel">
+      <p id="load-text">טוען…</p>
+      <div class="progress" aria-hidden="true"><div id="load-bar"></div></div>
+    </div>
+    <div id="player-error" class="error hidden">
+      <p id="player-error-text"></p>
+      <div class="toolbar"><button id="btn-retry" class="primary" type="button">🔄 נסה שוב</button>
+      <button id="btn-error-back" type="button">חזרה לספרייה</button></div>
+    </div>
+    <div id="player-wrap">
+      <div id="dos-container" aria-label="מסך המשחק"></div>
+      <div id="touchpad" class="touchpad hidden" aria-label="בקרת מגע"></div>
+      <div class="player-bar">
+        <button id="btn-back" type="button">⬅️ ספרייה</button>
+        <button id="btn-pause" type="button">⏸️ השהה</button>
+        <button id="btn-restart" type="button">🔄 הפעל מחדש</button>
+        <button id="btn-fullscreen" type="button">⛶ מסך מלא</button>
+        <button id="btn-mute" type="button">🔊 קול</button>
+        <input id="player-volume" type="range" min="0" max="100" aria-label="עוצמת קול">
+        <button id="btn-save" type="button">💾 שמור מצב</button>
+        <button id="btn-shot" type="button">📸 צילום מסך</button>
+        <button id="btn-touch" type="button" aria-pressed="false">🎮 בקרת מגע</button>
+        <span class="spacer"></span>
+        <span id="session-text" class="meta"></span>
+      </div>
+    </div>
+    <p class="meta">טיפ: בנגן יש גם מקלדת וירטואלית מובנית (סמל המקלדת בסרגל הצד של js-dos), וב־DOSBox-X גם שמירה מהירה F6/F7.</p>
+  </section>
+</main>
+
+<footer>
+  <div>LEGACY_OS — Developed by Shahar Software</div>
+  <div>מוקדש באהבה לאשתי וילדיי היקרים ❤️</div>
+  <div class="meta">האמולטור: js-dos / DOSBox. שחק רק במשחקים חופשיים או בקבצים משלך.</div>
+</footer>
+
+<dialog id="help-dialog">
+  <h2>❓ איך משחקים?</h2>
+  <p>1. בחר משחק מהספרייה ולחץ שחק.</p>
+  <p>2. להוספת משחק משלך: גרור קובץ ZIP עם קבצי המשחק, או חבילת ‎.jsdos. אם יש כמה קבצי הפעלה, תתבקש לבחור.</p>
+  <p>3. בנייד: הפעל בקרת מגע, או את המקלדת הווירטואלית של הנגן.</p>
+  <p>4. שמירת מצב נשמרת במכשיר. בפעם הראשונה צריך אינטרנט לטעינת האמולטור; אחר כך הוא נשמר במטמון.</p>
+  <button id="btn-close-help" class="primary" type="button">הבנתי</button>
+</dialog>
+
+<dialog id="exe-dialog">
+  <h2>איזה קובץ להפעיל?</h2>
+  <p class="meta">נמצאו כמה קבצי הפעלה. הבחירה תישמר למשחק הזה.</p>
+  <div id="exe-list" class="toolbar"></div>
+  <button id="btn-cancel-exe" type="button">ביטול</button>
+</dialog>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script>
+"use strict";
+/* LegacyOS V10 — DOS arcade. No innerHTML with user data anywhere. */
+const $ = (id) => document.getElementById(id);
+const LS_KEY = "legacyos-v10";
+const BUBBLE_URL = "https://js-dos.com/6.22/current/test/bubble.zip";
+const JSDOS_CSS = "https://v8.js-dos.com/latest/js-dos.css";
+const JSDOS_JS = "https://v8.js-dos.com/latest/js-dos.js";
+const LEGACY_JS = "https://js-dos.com/6.22/current/js-dos.js";
+const MAX_ZIP = 120 * 1024 * 1024, MAX_UNPACKED = 250 * 1024 * 1024;
+
+const THEME_JSDOS = { matrix:"black", amber:"retro", dosblue:"corporate", neon:"synthwave", paper:"light" };
+const state = {
+  settings: { theme:"matrix", volume:80, muted:false, backend:"dosbox", aspect:"4/3",
+              render:"pixelated", cycles:"auto", mouse:"off" },
+  meta: {},            // id -> {favorite, plays, lastPlayed, exe, name, category, url, addedAt}
+  filter: "all", search: "", sort: "name",
+  uploaded: [],        // {id,name,size,addedAt,exes}
+  props: null, ci: null, current: null, paused:false, sessionStart:0, sessionTimer:null,
+  legacyMode:false, bootDone:false
+};
+const BUILTIN = [
+  { id:"builtin-bubble", name:"Bubble", art:"🫧", category:"מובנה", desc:"משחק המבחן החופשי של js-dos, הראשון של LegacyOS.", builtin:true },
+  { id:"builtin-dos", name:"מסוף DOS ריק", art:"⌨️", category:"מובנה", desc:"שורת פקודה נקייה של DOSBox. הקלד DIR, HELP, VER…", builtin:true, emptyDos:true }
+];
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const p = JSON.parse(raw);
+      if(p.settings) Object.assign(state.settings, p.settings);
+      if(p.meta) state.meta = p.meta;
+    }
+  }catch(e){ /* corrupted storage: start clean, never crash */ }
+}
+function saveState(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({settings:state.settings, meta:state.meta})); }catch(e){}
+  if(window.LegacyCloud) window.LegacyCloud.schedulePush();
+}
+function meta(id){ if(!state.meta[id]) state.meta[id]={favorite:false,plays:0,lastPlayed:0}; return state.meta[id]; }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
+  clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.add("hidden"), 3600); }
+function setStatus(msg){ $("status-text").textContent = msg; }
+function fmtSize(n){ if(!n) return ""; const u=["B","KB","MB","GB"]; let i=0;
+  while(n>=1024 && i<3){ n/=1024; i++; } return n.toFixed(i?1:0)+" "+u[i]; }
+function fmtDate(ts){ return ts ? new Date(ts).toLocaleDateString("he-IL") : "—"; }
+
+/* ---------- IndexedDB: uploaded game blobs ---------- */
+const idb = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{
+    if(this.db) return res(this.db);
+    const r = indexedDB.open("legacyos", 1);
+    r.onupgradeneeded = ()=>{ r.result.createObjectStore("games",{keyPath:"id"}); };
+    r.onsuccess = ()=>{ this.db=r.result; res(this.db); };
+    r.onerror = ()=>rej(r.error);
+  });},
+  tx(mode, fn){ return this.open().then(db=>new Promise((res,rej)=>{
+    const t = db.transaction("games", mode), s = t.objectStore("games");
+    const req = fn(s); let out;
+    if(req) req.onsuccess = ()=>{ out = req.result; };
+    t.oncomplete = ()=>res(out); t.onerror = ()=>rej(t.error);
+  }));},
+  all(){ return this.tx("readonly", s=>s.getAll()); },
+  get(id){ return this.tx("readonly", s=>s.get(id)); },
+  put(rec){ return this.tx("readwrite", s=>s.put(rec)); },
+  del(id){ return this.tx("readwrite", s=>s.delete(id)); },
+  clear(){ return this.tx("readwrite", s=>s.clear()); }
+};
+
+/* ---------- Minimal ZIP reader (store + deflate) ---------- */
+async function unzip(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for(let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error("הקובץ אינו ZIP תקין.");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder("utf-8");
+  const entries = []; let total = 0;
+  for(let n = 0; n < count; n++){
+    if(dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const size = dv.getUint32(off + 24, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const name = dec.decode(u8.subarray(off + 46, off + 46 + nameLen)).replace(/\\/g,"/");
+    off += 46 + nameLen + extraLen + commentLen;
+    if(name.endsWith("/") || name.startsWith("__MACOSX/")) continue;
+    const safe = name.split("/").filter(p=>p && p!=="." && p!=="..").join("/");
+    if(!safe) continue;
+    total += size;
+    if(total > MAX_UNPACKED) throw new Error("המשחק גדול מדי אחרי פתיחה (מעל 250MB).");
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const comp = u8.subarray(dataStart, dataStart + compSize);
+    let data;
+    if(method === 0) data = comp.slice();
+    else if(method === 8){
+      if(typeof DecompressionStream === "undefined") throw new Error("הדפדפן לא תומך בפתיחת ZIP.");
+      const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else throw new Error("שיטת דחיסה לא נתמכת ב־ZIP (method "+method+").");
+    entries.push({ path: safe, contents: data });
+  }
+  if(!entries.length) throw new Error("לא נמצאו קבצים ב־ZIP.");
+  return entries;
+}
+function findExes(entries){
+  return entries.map(e=>e.path).filter(p=>/\.(exe|com|bat)$/i.test(p) && !p.startsWith(".jsdos/"))
+    .sort((a,b)=>a.split("/").length-b.split("/").length || a.localeCompare(b));
+}
+function dosboxConf(exePath){
+  const s = state.settings;
+  const dir = exePath.includes("/") ? exePath.slice(0, exePath.lastIndexOf("/")) : "";
+  const file = exePath.split("/").pop();
+  const lines = [
+    "[sdl]", "fullscreen=false", "output=opengl",
+    "[dosbox]", "machine=svga_s3", "memsize=32",
+    "[cpu]", "core=auto", "cputype=auto", "cycles=" + s.cycles,
+    "[mixer]", "nosound=" + (s.muted ? "true" : "false"), "rate=44100",
+    "[sblaster]", "sbtype=sb16", "sbbase=220", "irq=7", "dma=1", "hdma=5",
+    "[dos]", "xms=true", "ems=true", "umb=true",
+    "[autoexec]", "mount c .", "c:"
+  ];
+  if(dir) lines.push("cd " + dir.replace(/\//g,"\\"));
+  if(file) lines.push(file);
+  return lines.join("\n");
+}
+const LAYERS = { layersConfig:{ version:2, layers:[{ grid:"honeycomb", title:"מגע", controls:[
+  {row:0,column:0,symbol:"↑",type:"Key",mapTo:[265]},
+  {row:1,column:0,symbol:"←",type:"Key",mapTo:[263]},
+  {row:1,column:1,symbol:"↓",type:"Key",mapTo:[264]},
+  {row:1,column:2,symbol:"→",type:"Key",mapTo:[262]},
+  {row:2,column:0,symbol:"␣",type:"Key",mapTo:[32]},
+  {row:2,column:1,symbol:"⏎",type:"Key",mapTo:[257]},
+  {row:2,column:2,symbol:"Esc",type:"Key",mapTo:[256]}
+]}]}};
+
+/* ---------- Library ---------- */
+function allGames(){
+  const up = state.uploaded.map(g=>({ id:g.id, name:g.name, art:"💾", category:"שלי",
+    desc:"משחק שהוספת, שמור במכשיר הזה.", size:g.size, addedAt:g.addedAt, uploaded:true, exes:g.exes }));
+  const urls = Object.keys(state.meta).filter(id=>state.meta[id].url).map(id=>{
+    const m = state.meta[id];
+    return { id, name:m.name||id, art:"🌐", category:m.category||"כתובת",
+      desc:m.desc||"חבילת ‎.jsdos מכתובת חופשית.", url:m.url, addedAt:m.addedAt||0 };
+  });
+  return [...BUILTIN, ...up, ...urls];
+}
+function renderLibrary(){
+  const grid = $("game-grid"); grid.textContent = "";
+  let games = allGames().map(g=>({g, m:meta(g.id)}));
+  if(state.filter==="favorites") games = games.filter(x=>x.m.favorite);
+  if(state.filter==="recent") games = games.filter(x=>x.m.lastPlayed>0);
+  if(state.filter==="uploaded") games = games.filter(x=>x.g.uploaded || x.g.url);
+  if(state.filter==="builtin") games = games.filter(x=>x.g.builtin);
+  if(state.search) games = games.filter(x=>x.g.name.toLowerCase().includes(state.search));
+  const by = { name:(a,b)=>a.g.name.localeCompare(b.g.name,"he"),
+    recent:(a,b)=>b.m.lastPlayed-a.m.lastPlayed, plays:(a,b)=>b.m.plays-a.m.plays,
+    added:(a,b)=>(b.g.addedAt||0)-(a.g.addedAt||0) };
+  games.sort(by[state.sort] || by.name);
+  $("empty-text").classList.toggle("hidden", games.length>0);
+  for(const {g,m} of games){
+    const card = document.createElement("article"); card.className="card";
+    const art = document.createElement("div"); art.className="art"; art.textContent=g.art;
+    const h = document.createElement("h3"); h.textContent=g.name;
+    const desc = document.createElement("p"); desc.className="meta"; desc.textContent=g.desc||"";
+    const info = document.createElement("p"); info.className="meta";
+    info.textContent = [g.category, g.size?fmtSize(g.size):"", "שוחק "+(m.plays||0)+" פעמים",
+      m.lastPlayed ? "אחרון: "+fmtDate(m.lastPlayed) : ""].filter(Boolean).join(" · ");
+    const row = document.createElement("div"); row.className="row";
+    const play = document.createElement("button"); play.className="primary"; play.type="button";
+    play.textContent="▶️ שחק"; play.addEventListener("click",()=>playGame(g));
+    const fav = document.createElement("button"); fav.type="button";
+    fav.textContent = m.favorite ? "⭐ מועדף" : "☆ מועדף";
+    fav.setAttribute("aria-pressed", String(!!m.favorite));
+    fav.addEventListener("click",()=>{ m.favorite=!m.favorite; saveState(); renderLibrary(); });
+    row.append(play, fav);
+    if(g.uploaded || g.url){
+      const del = document.createElement("button"); del.type="button"; del.className="danger";
+      del.textContent="🗑️ הסר";
+      del.addEventListener("click", async ()=>{
+        if(!confirm("להסיר את \""+g.name+"\" מהספרייה? הקובץ יימחק מהמכשיר.")) return;
+        if(g.uploaded) await idb.del(g.id);
+        if(g.url && window.LegacyCloud) await window.LegacyCloud.removeContent(g.id);
+        delete state.meta[g.id]; saveState(); await refreshUploaded(); renderLibrary(); updateStats();
+        toast("הוסר: "+g.name);
+      });
+      row.append(del);
+    }
+    card.append(art,h,desc,info,row); grid.append(card);
+  }
+}
+function updateStats(){
+  const plays = Object.values(state.meta).reduce((a,m)=>a+(m.plays||0),0);
+  $("stats-text").textContent = "משחקים בספרייה: "+allGames().length+" · סך משחקים ששוחקו: "+plays;
+  $("net-text").textContent = navigator.onLine ? "🌐 מחובר" : "📴 לא מחובר (אופליין)";
+}
+async function refreshUploaded(){
+  try{ const recs = await idb.all();
+    state.uploaded = (recs||[]).map(r=>({id:r.id,name:r.name,size:r.size,addedAt:r.addedAt,exes:r.exes||[]}));
+  }catch(e){ state.uploaded=[]; }
+}
+async function addFiles(fileList){
+  const files = [...fileList];
+  for(const f of files){
+    try{
+      if(!/\.(zip|jsdos)$/i.test(f.name)) throw new Error("רק קבצי ZIP או ‎.jsdos.");
+      if(f.size > MAX_ZIP) throw new Error("הקובץ גדול מדי (מעל 120MB).");
+      setStatus("בודק את "+f.name+"…");
+      const buf = await f.arrayBuffer();
+      const entries = await unzip(buf);
+      const exes = findExes(entries);
+      const hasBundle = entries.some(e=>e.path.toLowerCase()===".jsdos/dosbox.conf");
+      if(!exes.length && !hasBundle) throw new Error("לא נמצא קובץ הפעלה (.EXE/.COM/.BAT) ב־ZIP.");
+      const id = "up-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
+      const name = f.name.replace(/\.(zip|jsdos)$/i,"");
+      await idb.put({ id, name, size:f.size, addedAt:Date.now(), exes, blob:f });
+      meta(id).addedAt = Date.now(); saveState();
+      toast("נוסף לספרייה: "+name);
+    }catch(e){ toast("⚠️ "+f.name+": "+e.message); }
+  }
+  setStatus("LEGACY_OS // SYSTEM_READY");
+  await refreshUploaded(); renderLibrary(); updateStats();
+}
+</script>
+<script>
+"use strict";
+/* ---------- Player ---------- */
+function loadScript(src){ return new Promise((res,rej)=>{
+  const s=document.createElement("script"); s.src=src; s.onload=res;
+  s.onerror=()=>rej(new Error("טעינת האמולטור נכשלה. בדוק חיבור לאינטרנט ונסה שוב."));
+  document.head.append(s);
+});}
+let jsdosLoading=null;
+function ensureJsDos(){
+  if(window.Dos) return Promise.resolve();
+  if(jsdosLoading) return jsdosLoading;
+  const link=document.createElement("link"); link.rel="stylesheet"; link.href=JSDOS_CSS;
+  document.head.append(link);
+  jsdosLoading = loadScript(JSDOS_JS).then(()=>{ if(!window.Dos) throw new Error("האמולטור לא נטען כראוי."); });
+  return jsdosLoading;
+}
+function showPlayer(game){
+  $("library-view").classList.add("hidden"); $("settings-view").classList.add("hidden");
+  $("player-view").classList.remove("hidden");
+  $("player-title").textContent = "🕹️ " + game.name;
+  $("player-error").classList.add("hidden"); $("load-panel").classList.remove("hidden");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function loadProgress(pct, text){ $("load-bar").style.width=pct+"%"; if(text) $("load-text").textContent=text; }
+function playerError(msg){
+  $("load-panel").classList.add("hidden");
+  $("player-error-text").textContent = "⚠️ " + msg;
+  $("player-error").classList.remove("hidden"); setStatus("LEGACY_OS // ERROR");
+}
+async function stopPlayer(){
+  clearInterval(state.sessionTimer); state.sessionTimer=null;
+  if(state.props){ try{ await state.props.stop(); }catch(e){} state.props=null; }
+  state.ci=null; state.paused=false; state.legacyMode=false;
+  $("dos-container").textContent=""; $("session-text").textContent="";
+  $("btn-pause").textContent="⏸️ השהה";
+}
+function chooseExe(game, exes){
+  return new Promise(resolve=>{
+    const m=meta(game.id);
+    if(m.exe && exes.includes(m.exe)) return resolve(m.exe);
+    if(exes.length===1){ m.exe=exes[0]; saveState(); return resolve(exes[0]); }
+    const list=$("exe-list"); list.textContent="";
+    for(const exe of exes){
+      const b=document.createElement("button"); b.type="button"; b.textContent=exe;
+      b.addEventListener("click",()=>{ m.exe=exe; saveState(); $("exe-dialog").close(); resolve(exe); });
+      list.append(b);
+    }
+    $("btn-cancel-exe").onclick=()=>{ $("exe-dialog").close(); resolve(null); };
+    $("exe-dialog").showModal();
+  });
+}
+async function entriesFor(game){
+  if(game.emptyDos) return { entries:[], exe:"" };
+  if(game.id==="builtin-bubble"){
+    loadProgress(30,"מוריד את Bubble…");
+    const r = await fetch(BUBBLE_URL);
+    if(!r.ok) throw new Error("הורדת Bubble נכשלה ("+r.status+").");
+    const entries = await unzip(await r.arrayBuffer());
+    return { entries, exe:"bubble.exe" };
+  }
+  if(game.uploaded){
+    const rec = await idb.get(game.id);
+    if(!rec) throw new Error("קובץ המשחק לא נמצא במכשיר. הוסף אותו שוב.");
+    loadProgress(30,"פותח את המשחק מהמכשיר…");
+    return { entries: await unzip(await rec.blob.arrayBuffer()), exe:null };
+  }
+  if(game.url){
+    loadProgress(30,"מוריד חבילה מהכתובת…");
+    const r = await fetch(game.url);
+    if(!r.ok) throw new Error("ההורדה נכשלה ("+r.status+").");
+    return { entries: await unzip(await r.arrayBuffer()), exe:null };
+  }
+  throw new Error("משחק לא מוכר.");
+}
+async function playGame(game){
+  await stopPlayer();
+  state.current = game; showPlayer(game);
+  const m = meta(game.id);
+  try{
+    loadProgress(10,"מכין אמולטור js-dos…");
+    let prepared;
+    try{
+      await ensureJsDos();
+      prepared = await entriesFor(game);
+    }catch(e){
+      if(game.id==="builtin-bubble"){ await playLegacyBubble(game); return; }
+      throw e;
+    }
+    const { entries } = prepared;
+    let { exe } = prepared;
+    const bundleConf = entries.find(e=>e.path.toLowerCase()===".jsdos/dosbox.conf");
+    const bundleJson = entries.find(e=>e.path.toLowerCase()===".jsdos/jsdos.json");
+    let conf, jsdosConf = LAYERS;
+    if(bundleConf){
+      conf = new TextDecoder().decode(bundleConf.contents);
+      if(bundleJson){ try{ jsdosConf = JSON.parse(new TextDecoder().decode(bundleJson.contents)); }catch(e){} }
+    } else {
+      if(exe===null) exe = await chooseExe(game, findExes(entries));
+      if(exe===null){ await backToLibrary(); return; }
+      conf = dosboxConf(exe);
+    }
+    const initFs = entries.filter(e=>!e.path.startsWith(".jsdos/"))
+      .map(e=>({path:e.path, contents:e.contents}));
+    loadProgress(70,"מפעיל DOSBox…");
+    const s = state.settings;
+    state.props = Dos($("dos-container"), {
+      dosboxConf: conf, jsdosConf, initFs, autoStart:true,
+      theme: THEME_JSDOS[s.theme] || "black", lang:"en",
+      backend:s.backend, renderAspect:s.aspect, imageRendering:s.render,
+      mouseCapture:s.mouse==="on", volume:s.muted?0:s.volume/100, autoSave:true,
+      onEvent:(event, ci)=>{
+        if(event==="emu-ready") loadProgress(90,"האמולטור מוכן…");
+        if(event==="ci-ready"){ state.ci=ci; loadProgress(100,"רץ! 🎮");
+          setTimeout(()=>$("load-panel").classList.add("hidden"), 600);
+          setStatus("LEGACY_OS // RUNNING: "+game.name); }
+      }
+    });
+    m.plays=(m.plays||0)+1; m.lastPlayed=Date.now(); saveState();
+    startSession();
+  }catch(e){ playerError(e.message || "שגיאה לא ידועה."); }
+}
+async function playLegacyBubble(game){
+  /* Fallback: original js-dos 6.22 path, exactly as the first LegacyOS did. */
+  state.legacyMode = true;
+  loadProgress(40,"עובר למנוע הישן (js-dos 6.22)…");
+  if(!window.Dos || !window.Dos.toString().includes("ready")) await loadScript(LEGACY_JS);
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("הטעינה ארכה יותר מדי. בדוק חיבור ונסה שוב.")), 60000);
+    try{
+      Dos($("dos-container")).ready((fs,main)=>{
+        loadProgress(70,"טוען Bubble…");
+        fs.extract(BUBBLE_URL).then(()=>{
+          clearTimeout(timer); main(["-c","bubble.exe"]);
+          loadProgress(100,"רץ! 🎮");
+          setTimeout(()=>$("load-panel").classList.add("hidden"),600);
+          resolve();
+        }).catch(err=>{ clearTimeout(timer); reject(err); });
+      });
+    }catch(e){ clearTimeout(timer); reject(e); }
+  });
+  const m=meta(game.id); m.plays=(m.plays||0)+1; m.lastPlayed=Date.now(); saveState();
+  startSession();
+}
+function startSession(){
+  state.sessionStart=Date.now();
+  clearInterval(state.sessionTimer);
+  state.sessionTimer=setInterval(()=>{
+    const sec=Math.floor((Date.now()-state.sessionStart)/1000);
+    $("session-text").textContent="⏱️ "+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+  },1000);
+}
+async function backToLibrary(){
+  await stopPlayer(); state.current=null;
+  $("player-view").classList.add("hidden"); $("library-view").classList.remove("hidden");
+  setStatus("LEGACY_OS // SYSTEM_READY"); renderLibrary(); updateStats();
+}
+/* Touch pad: dispatch real keyboard events (best effort) — the player's own
+   soft keyboard and layers remain available inside js-dos. */
+const TOUCH_KEYS=[["↖","Home"],["↑","ArrowUp"],["↗","PageUp"],["←","ArrowLeft"],["⏎","Enter"],
+  ["→","ArrowRight"],["↙","End"],["↓","ArrowDown"],["↘","PageDown"]];
+function buildTouchpad(){
+  const pad=$("touchpad"); pad.textContent="";
+  for(const [label,key] of TOUCH_KEYS){
+    const b=document.createElement("button"); b.type="button"; b.textContent=label;
+    b.setAttribute("aria-label",key);
+    const down=e=>{ e.preventDefault(); sendKey(key,true); };
+    const up=e=>{ e.preventDefault(); sendKey(key,false); };
+    b.addEventListener("pointerdown",down); b.addEventListener("pointerup",up);
+    b.addEventListener("pointerleave",up); b.addEventListener("pointercancel",up);
+    pad.append(b);
+  }
+  for(const [label,key] of [["␣ רווח"," "],["Esc","Escape"],["Ctrl","Control"],["Alt","Alt"]]){
+    const b=document.createElement("button"); b.type="button"; b.textContent=label; b.className="wide";
+    b.addEventListener("pointerdown",e=>{e.preventDefault();sendKey(key,true);});
+    b.addEventListener("pointerup",e=>{e.preventDefault();sendKey(key,false);});
+    pad.append(b);
+  }
+}
+function sendKey(key, down){
+  const code = key===" " ? "Space" : key.startsWith("Arrow") ? key : key;
+  const ev = new KeyboardEvent(down?"keydown":"keyup",{key,code,bubbles:true,cancelable:true});
+  const canvas=document.querySelector("#dos-container canvas");
+  (canvas||document).dispatchEvent(ev); document.dispatchEvent(ev);
+}
+</script>
+<script>
+"use strict";
+/* ---------- Wiring ---------- */
+function applySettings(){
+  const s=state.settings;
+  document.body.dataset.theme=s.theme;
+  $("theme-select").value=s.theme;
+  $("set-volume").value=s.volume; $("player-volume").value=s.volume;
+  $("vol-label").textContent="("+s.volume+"%)";
+  $("set-backend").value=s.backend; $("set-aspect").value=s.aspect;
+  $("set-render").value=s.render; $("set-cycles").value=s.cycles; $("set-mouse").value=s.mouse;
+  $("btn-mute").textContent=s.muted?"🔇 מושתק":"🔊 קול";
+  const mc=document.querySelector('meta[name="theme-color"]');
+  if(mc) mc.content=getComputedStyle(document.body).getPropertyValue("--bg").trim()||"#000";
+  if(state.props && !state.legacyMode){
+    try{ state.props.setTheme(THEME_JSDOS[s.theme]||"black");
+         state.props.setVolume(s.muted?0:s.volume/100);
+         state.props.setRenderAspect(s.aspect);
+         state.props.setImageRendering(s.render);
+         state.props.setMouseCapture(s.mouse==="on"); }catch(e){}
+  }
+}
+function bindSettings(){
+  $("theme-select").addEventListener("change",e=>{state.settings.theme=e.target.value;saveState();applySettings();});
+  const vol=v=>{state.settings.volume=+v; if(+v>0) state.settings.muted=false; saveState(); applySettings();};
+  $("set-volume").addEventListener("input",e=>vol(e.target.value));
+  $("player-volume").addEventListener("input",e=>vol(e.target.value));
+  for(const [id,key] of [["set-backend","backend"],["set-aspect","aspect"],["set-render","render"],
+                         ["set-cycles","cycles"],["set-mouse","mouse"]]){
+    $(id).addEventListener("change",e=>{state.settings[key]=e.target.value;saveState();applySettings();
+      if(key==="backend"||key==="cycles") toast("ייכנס לתוקף בהפעלת המשחק הבאה.");});
+  }
+  $("btn-mute").addEventListener("click",()=>{state.settings.muted=!state.settings.muted;saveState();applySettings();});
+}
+function bindLibrary(){
+  $("search").addEventListener("input",e=>{state.search=e.target.value.trim().toLowerCase();renderLibrary();});
+  $("sort").addEventListener("change",e=>{state.sort=e.target.value;renderLibrary();});
+  document.querySelectorAll(".chip").forEach(ch=>ch.addEventListener("click",()=>{
+    state.filter=ch.dataset.filter;
+    document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===ch)));
+    renderLibrary();
+  }));
+  $("btn-upload").addEventListener("click",()=>$("file-input").click());
+  $("file-input").addEventListener("change",e=>{addFiles(e.target.files); e.target.value="";});
+  const dz=$("dropzone");
+  for(const ev of ["dragenter","dragover"]) dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("drag");});
+  for(const ev of ["dragleave","drop"]) dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("drag");});
+  dz.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+  dz.addEventListener("click",()=>$("file-input").click());
+  document.addEventListener("paste",e=>{
+    const files=[...(e.clipboardData||{}).files||[]].filter(f=>/\.(zip|jsdos)$/i.test(f.name));
+    if(files.length) addFiles(files);
+  });
+  $("add-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const url=$("add-url").value.trim();
+    const name=$("add-name").value.trim();
+    const category=$("add-category").value.trim()||"שלי";
+    const desc=$("add-desc").value.trim();
+    let parsed; try{ parsed=new URL(url); }catch(err){ toast("⚠️ כתובת לא תקינה."); return; }
+    if(parsed.protocol!=="https:"){ toast("⚠️ רק כתובות https."); return; }
+    if(!name){ toast("⚠️ צריך שם למשחק."); return; }
+    const id="url-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+    Object.assign(meta(id),{url,name,category,desc,addedAt:Date.now()});
+    saveState(); renderLibrary(); updateStats();
+    e.target.reset();
+    if(window.LegacyCloud) await window.LegacyCloud.addContent({id,name,url,category,desc});
+    toast("נשמר בספרייה: "+name);
+  });
+}
+function bindPlayer(){
+  $("btn-back").addEventListener("click",backToLibrary);
+  $("btn-error-back").addEventListener("click",backToLibrary);
+  $("btn-retry").addEventListener("click",()=>{ if(state.current) playGame(state.current); });
+  $("btn-pause").addEventListener("click",()=>{
+    if(!state.props||state.legacyMode){ toast("השהיה זמינה במנוע החדש."); return; }
+    state.paused=!state.paused;
+    try{ state.props.setPaused(state.paused); }catch(e){}
+    $("btn-pause").textContent=state.paused?"▶️ המשך":"⏸️ השהה";
+  });
+  $("btn-restart").addEventListener("click",async()=>{
+    if(state.props && state.props.editor && state.props.editor.restart && !state.legacyMode){
+      try{ await state.props.editor.restart(); toast("הופעל מחדש 🔄"); return; }catch(e){}
+    }
+    if(state.current) playGame(state.current);
+  });
+  $("btn-fullscreen").addEventListener("click",()=>{
+    if(state.props && !state.legacyMode){ try{ state.props.setFullScreen(true); return; }catch(e){} }
+    const el=$("player-wrap"); if(el.requestFullscreen) el.requestFullscreen();
+  });
+  $("btn-save").addEventListener("click",async()=>{
+    if(state.props && state.props.save && !state.legacyMode){
+      try{ const ok=await state.props.save(); toast(ok?"המצב נשמר במכשיר 💾":"אין מה לשמור כרגע."); return; }catch(e){}
+    }
+    toast("שמירת מצב זמינה במנוע החדש אחרי שהמשחק רץ.");
+  });
+  $("btn-shot").addEventListener("click",()=>{
+    const canvas=document.querySelector("#dos-container canvas");
+    if(!canvas){ toast("אין מסך לצלם כרגע."); return; }
+    try{
+      const a=document.createElement("a");
+      a.href=canvas.toDataURL("image/png");
+      a.download="legacyos-"+Date.now()+".png"; a.click();
+      toast("צילום המסך הורד 📸");
+    }catch(e){ toast("הצילום נכשל בדפדפן הזה."); }
+  });
+  $("btn-touch").addEventListener("click",()=>{
+    const pad=$("touchpad"), show=pad.classList.contains("hidden");
+    pad.classList.toggle("hidden",!show);
+    $("btn-touch").setAttribute("aria-pressed",String(show));
+  });
+}
+function bindData(){
+  $("btn-settings").addEventListener("click",()=>$("settings-view").classList.toggle("hidden"));
+  $("btn-close-settings").addEventListener("click",()=>$("settings-view").classList.add("hidden"));
+  $("btn-help").addEventListener("click",()=>$("help-dialog").showModal());
+  $("btn-close-help").addEventListener("click",()=>$("help-dialog").close());
+  $("btn-export").addEventListener("click",()=>{
+    const blob=new Blob([JSON.stringify({app:"LegacyOS",version:10,settings:state.settings,meta:state.meta},null,2)],
+      {type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="legacyos-library.json"; a.click(); URL.revokeObjectURL(a.href);
+  });
+  $("btn-import").addEventListener("click",()=>$("import-input").click());
+  $("import-input").addEventListener("change",async e=>{
+    const f=e.target.files[0]; e.target.value=""; if(!f) return;
+    try{
+      const p=JSON.parse(await f.text());
+      if(p.app!=="LegacyOS") throw new Error("זה לא קובץ ספרייה של LegacyOS.");
+      if(p.settings) Object.assign(state.settings,p.settings);
+      if(p.meta) state.meta=p.meta;
+      saveState(); applySettings(); renderLibrary(); updateStats(); toast("הספרייה יובאה ✅");
+    }catch(err){ toast("⚠️ "+err.message); }
+  });
+  $("btn-clear").addEventListener("click",async()=>{
+    if(!confirm("למחוק את כל המשחקים, המועדפים וההגדרות מהמכשיר הזה? אי אפשר לשחזר.")) return;
+    await stopPlayer();
+    try{ await idb.clear(); }catch(e){}
+    localStorage.removeItem(LS_KEY); state.meta={};
+    state.settings={theme:"matrix",volume:80,muted:false,backend:"dosbox",aspect:"4/3",
+      render:"pixelated",cycles:"auto",mouse:"off"};
+    await refreshUploaded(); applySettings(); renderLibrary(); updateStats();
+    toast("כל הנתונים נמחקו מהמכשיר.");
+  });
+  window.addEventListener("online",updateStats);
+  window.addEventListener("offline",updateStats);
+}
+async function boot(){
+  loadState(); applySettings(); bindSettings(); bindLibrary(); bindPlayer(); bindData(); buildTouchpad();
+  await refreshUploaded(); renderLibrary(); updateStats();
+  const lines=["LEGACY_OS BIOS v10 — בדיקת מערכת…","זיכרון: 640K OK (אף אחד לא צריך יותר מזה 😉)",
+    "כונן C: ספריית משחקים נטענה","קול: Sound Blaster 16 מוכן","טוען ארקייד DOS…","מוכן. בחר משחק 🎮"];
+  const el=$("boot-text"); let i=0;
+  const finish=()=>{ if(state.bootDone) return; state.bootDone=true;
+    $("boot-panel").classList.add("hidden"); $("library-view").classList.remove("hidden"); };
+  $("btn-skip-boot").addEventListener("click",finish);
+  const tick=()=>{ if(state.bootDone) return;
+    if(i<lines.length){ el.textContent+=lines[i++]+"\n"; setTimeout(tick,260); }
+    else setTimeout(finish,500); };
+  tick();
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+}
+document.addEventListener("DOMContentLoaded",boot);
+</script>
+<script>
+"use strict";
+/* ---------- Cloud sync: Google sign-in + Firestore (Shahar's standard) ----------
+   Fill firebaseConfig after creating the Firebase project; until then the
+   app works fully locally and says so honestly. Only metadata syncs —
+   uploaded ZIP blobs never leave the device. */
+const firebaseConfig = {
+  apiKey: "", authDomain: "", projectId: "", storageBucket: "",
+  messagingSenderId: "", appId: ""
+};
+window.LegacyCloud = (() => {
+  let app=null, auth=null, db=null, user=null, pushTimer=null, mods=null;
+  const configured = () => !!(firebaseConfig.apiKey && firebaseConfig.projectId);
+  const status = msg => { const el=document.getElementById("cloud-status"); if(el) el.textContent=msg; };
+  function reflect(){
+    document.getElementById("btn-signin").classList.toggle("hidden", !!user);
+    document.getElementById("btn-signout").classList.toggle("hidden", !user);
+    document.getElementById("btn-sync-now").classList.toggle("hidden", !user);
+    if(user) status("מחובר כ־"+(user.email||user.displayName||"")+" · הספרייה מסונכרנת לענן ☁️");
+    else if(configured()) status("לא מחובר. התחבר כדי לסנכרן ספרייה, מועדפים והגדרות בין מכשירים.");
+    else status("הענן עוד לא הוגדר לפרויקט הזה. בינתיים הכול נשמר במכשיר ועובד כרגיל.");
+  }
+  async function init(){
+    if(!configured()){ reflect(); return; }
+    try{
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+      ]);
+      mods = { ...authMod, ...fsMod };
+      const cfg = { ...firebaseConfig };
+      // Same-domain authDomain: cross-domain breaks redirect sign-in when
+      // the browser partitions third-party storage (learned 2026-12-24).
+      if(location.hostname.endsWith(".vercel.app")) cfg.authDomain = location.hostname;
+      app = appMod.initializeApp(cfg);
+      auth = authMod.getAuth(app);
+      await authMod.setPersistence(auth, authMod.browserLocalPersistence);
+      db = fsMod.getFirestore(app);
+      try{ await authMod.getRedirectResult(auth); }
+      catch(e){ status("ההתחברות נכשלה ("+(e.code||e.message)+"). נסה שוב."); }
+      authMod.onAuthStateChanged(auth, async u=>{
+        user = u; reflect();
+        if(u){ await pull(); await loadContent(); await push(); renderLibrary(); updateStats(); }
+      });
+    }catch(e){ status("טעינת הענן נכשלה ("+(e.code||e.message)+"). האפליקציה ממשיכה מקומית."); }
+  }
+  function payload(){
+    return JSON.stringify({ v:1, savedAt:Date.now(), settings:state.settings, meta:state.meta,
+      uploadedMeta: state.uploaded.map(g=>({id:g.id,name:g.name,size:g.size,addedAt:g.addedAt,exes:g.exes})) });
+  }
+  async function push(){
+    if(!user || !db) return;
+    try{
+      await mods.setDoc(mods.doc(db,"users",user.uid,"private","library"),
+        { payload: payload(), updatedAt: mods.serverTimestamp() });
+      status("מחובר כ־"+(user.email||"")+" · סונכרן לענן ✓ "+new Date().toLocaleTimeString("he-IL"));
+    }catch(e){ status("הסנכרון נכשל ("+(e.code||e.message)+"). הנתונים שמורים במכשיר."); }
+  }
+  function schedulePush(){
+    if(!user) return;
+    clearTimeout(pushTimer); pushTimer=setTimeout(push, 1500);
+  }
+  async function pull(){
+    if(!user || !db) return;
+    try{
+      const snap = await mods.getDoc(mods.doc(db,"users",user.uid,"private","library"));
+      if(!snap.exists()) return;
+      const cloud = JSON.parse(snap.data().payload || "{}");
+      if(cloud.settings) Object.assign(state.settings, cloud.settings);
+      if(cloud.meta){
+        for(const [id,cm] of Object.entries(cloud.meta)){
+          const lm = meta(id);
+          lm.favorite = !!(lm.favorite || cm.favorite);
+          lm.plays = Math.max(lm.plays||0, cm.plays||0);
+          lm.lastPlayed = Math.max(lm.lastPlayed||0, cm.lastPlayed||0);
+          for(const k of ["exe","url","name","category","desc","addedAt"])
+            if(cm[k] && !lm[k]) lm[k]=cm[k];
         }
-    </script>
+      }
+      saveState(); applySettings();
+    }catch(e){ status("טעינת הספרייה מהענן נכשלה ("+(e.code||e.message)+")."); }
+  }
+  async function loadContent(){
+    if(!user || !db) return;
+    try{
+      const snap = await mods.getDocs(mods.collection(db,"users",user.uid,"content"));
+      snap.forEach(d=>{
+        const c=d.data();
+        Object.assign(meta(d.id), { url:c.url, name:c.name, category:c.category||"שלי",
+          desc:c.desc||"", addedAt: c.createdAt && c.createdAt.toMillis ? c.createdAt.toMillis() : Date.now() });
+      });
+      saveState();
+    }catch(e){ /* content docs are a bonus; library payload already synced */ }
+  }
+  async function addContent(item){
+    if(!user || !db) return;
+    try{
+      await mods.setDoc(mods.doc(db,"users",user.uid,"content",item.id),
+        { uid:user.uid, name:item.name, url:item.url, category:item.category,
+          desc:item.desc, createdAt: mods.serverTimestamp() });
+      status("התוכן נשמר בשרת ☁️");
+    }catch(e){ status("שמירת התוכן בשרת נכשלה ("+(e.code||e.message)+"). נשמר במכשיר."); }
+  }
+  async function removeContent(id){
+    if(!user || !db) return;
+    try{ await mods.deleteDoc(mods.doc(db,"users",user.uid,"content",id)); }catch(e){}
+  }
+  document.addEventListener("DOMContentLoaded", ()=>{
+    document.getElementById("btn-signin").addEventListener("click", async ()=>{
+      if(!configured()){ toast("הענן עוד לא הוגדר. צריך ליצור פרויקט Firebase ולמלא הגדרות."); return; }
+      if(!auth){ toast("הענן עוד נטען, נסה שוב בעוד רגע."); return; }
+      const provider = new mods.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt:"select_account" });
+      try{ await mods.signInWithRedirect(auth, provider); }
+      catch(e){ status("ההתחברות נכשלה ("+(e.code||e.message)+")."); }
+    });
+    document.getElementById("btn-signout").addEventListener("click", async ()=>{
+      if(auth) await mods.signOut(auth); user=null; reflect(); toast("התנתקת. הנתונים במכשיר נשארים.");
+    });
+    document.getElementById("btn-sync-now").addEventListener("click", async ()=>{
+      await pull(); await loadContent(); await push(); renderLibrary(); updateStats();
+    });
+    init();
+  });
+  return { schedulePush, addContent, removeContent, push };
+})();
+</script>
 </body>
 </html>
