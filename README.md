@@ -88,3 +88,17 @@ Run locally with `python -m http.server 8781` and open
 `http://localhost:8781/`.
 
 מוקדש באהבה לאשתי וילדיי היקרים ❤️
+
+## בניית EXE / Build EXE
+
+הרץ `build.bat` בתיקייה הראשית (או `desktop\build.bat`). הבנייה יוצרת
+לבד את תיקיית `icons/` ואת כל האייקונים לפני PyInstaller, בלי Pillow
+ובלי תלויות נוספות — גם מהורדת ZIP נקייה בלי תיקיית אייקונים.
+התוצאה: `desktop\dist\LegacyOS.exe`.
+
+Run `build.bat` in the main folder (or `desktop\build.bat`). It creates
+the `icons/` folder and all icons itself before PyInstaller, with no
+Pillow and no extra dependencies — even from a clean ZIP download with
+no icons folder. Result: `desktop\dist\LegacyOS.exe`.
+
+[shaharworlds.win — העולמות של שחר](https://shaharworlds.win/)

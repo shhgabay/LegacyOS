@@ -1,41 +1,90 @@
-"""Generate LegacyOS icons (terminal motif) in all sizes. Requires Pillow."""
+"""Generate LegacyOS icons (terminal motif) in all sizes.
+
+Dependency-free (Python standard library only): the binary icons are not
+stored in GitHub, so build.bat runs this first to create icons/ + favicon.ico
+on Shahar's computer before PyInstaller. No Pillow needed.
+"""
 import os
-from PIL import Image, ImageDraw, ImageFont
+import struct
+import zlib
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SIZES = [16, 32, 48, 64, 128, 192, 256, 512]
+BLACK = (0, 0, 0)
+DARK = (10, 15, 10)
+GREEN = (0, 255, 65)
+DIM = (0, 179, 45)
+
+
+def _rect(px, size, x0, y0, x1, y1, color):
+    x0, y0 = max(0, int(x0)), max(0, int(y0))
+    x1, y1 = min(size, int(x1)), min(size, int(y1))
+    for y in range(y0, y1):
+        row = y * size * 3
+        for x in range(x0, x1):
+            i = row + x * 3
+            px[i:i + 3] = bytes(color)
 
 
 def draw(size):
-    img = Image.new("RGB", (size, size), (0, 0, 0))
-    d = ImageDraw.Draw(img)
+    """Return RGB bytes for a size x size terminal icon."""
+    px = bytearray(bytes(BLACK) * size * size)
     s = size / 512.0
-    green, dim = (0, 255, 65), (0, 179, 45)
-    d.rounded_rectangle([56*s, 86*s, 456*s, 386*s], radius=18*s,
-                        fill=(10, 15, 10), outline=green, width=max(2, int(14*s)))
-    try:
-        font = ImageFont.truetype("DejaVuSansMono-Bold.ttf", int(72*s))
-        small = ImageFont.truetype("DejaVuSansMono-Bold.ttf", int(44*s))
-    except OSError:
-        font = small = ImageFont.load_default()
-    d.text((92*s, 130*s), "C:\\>", font=font, fill=green)
-    d.rectangle([268*s, 140*s, 302*s, 198*s], fill=green)
-    d.text((92*s, 262*s), "LEGACY_OS", font=small, fill=dim)
-    d.rectangle([196*s, 386*s, 316*s, 412*s], fill=green)
-    d.rounded_rectangle([126*s, 412*s, 386*s, 434*s], radius=8*s, fill=green)
-    return img
+    # Monitor: green frame, dark screen.
+    _rect(px, size, 56 * s, 86 * s, 456 * s, 386 * s, GREEN)
+    _rect(px, size, 72 * s, 102 * s, 440 * s, 370 * s, DARK)
+    # Prompt blocks: "C:\>" suggested with bars + cursor block.
+    _rect(px, size, 100 * s, 140 * s, 150 * s, 200 * s, GREEN)
+    _rect(px, size, 165 * s, 140 * s, 195 * s, 200 * s, GREEN)
+    _rect(px, size, 210 * s, 140 * s, 260 * s, 200 * s, GREEN)
+    _rect(px, size, 280 * s, 140 * s, 330 * s, 200 * s, GREEN)  # cursor
+    # LEGACY_OS line.
+    _rect(px, size, 100 * s, 262 * s, 360 * s, 292 * s, DIM)
+    # Stand.
+    _rect(px, size, 216 * s, 386 * s, 296 * s, 412 * s, GREEN)
+    _rect(px, size, 146 * s, 412 * s, 366 * s, 434 * s, GREEN)
+    return bytes(px)
+
+
+def png_bytes(size, rgb):
+    raw = b"".join(b"\x00" + rgb[y * size * 3:(y + 1) * size * 3]
+                   for y in range(size))
+
+    def chunk(tag, data):
+        return (struct.pack(">I", len(data)) + tag + data
+                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
+
+    ihdr = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def ico_bytes(pngs):
+    """ICO container holding PNG images: pngs = [(size, png_bytes), ...]."""
+    header = struct.pack("<HHH", 0, 1, len(pngs))
+    offset = 6 + 16 * len(pngs)
+    entries, blobs = b"", b""
+    for size, data in pngs:
+        entries += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0,
+                               1, 32, len(data), offset)
+        blobs += data
+        offset += len(data)
+    return header + entries + blobs
 
 
 def main():
     out = os.path.join(ROOT, "icons")
     os.makedirs(out, exist_ok=True)
-    base = draw(512)
+    pngs = {}
     for size in SIZES:
-        base.resize((size, size), Image.LANCZOS).save(
-            os.path.join(out, "icon-%d.png" % size))
-    base.resize((256, 256), Image.LANCZOS).save(os.path.join(out, "favicon.ico"),
-                   sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    print("icons written to", out)
+        data = png_bytes(size, draw(size))
+        pngs[size] = data
+        with open(os.path.join(out, "icon-%d.png" % size), "wb") as f:
+            f.write(data)
+    ico_sizes = [16, 32, 48, 64, 128, 256]
+    with open(os.path.join(out, "favicon.ico"), "wb") as f:
+        f.write(ico_bytes([(s, pngs[s]) for s in ico_sizes]))
+    print("Icons ready / האייקונים מוכנים:", out)
 
 
 if __name__ == "__main__":
