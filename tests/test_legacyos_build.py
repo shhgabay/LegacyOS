@@ -23,7 +23,9 @@ def main():
     with open(os.path.join(ROOT, "desktop", "build.bat"), "rb") as f:
         assert b"\r\n" in f.read()
     root_bat = read("build.bat")
-    assert "desktop\\build.bat" in root_bat
+    # Simple method: root build.bat builds the single embedded EXE itself.
+    assert "desktop\\main.py" in root_bat and "--onefile" in root_bat
+    assert "--version-file" in root_bat and "tools\\make_icons.py" in root_bat
     spec = read("desktop", "legacyos.spec")
     assert "generate_icons.py" in spec and "subprocess" in spec
     assert "https://shaharworlds.win/" in read("index.html")

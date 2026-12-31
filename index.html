@@ -2,6 +2,42 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+/* LegacyOS bootstrap: first in head, before the app. Diagnostics only. */
+(function(){
+"use strict";
+window.__CT_VERSION__="2.1.0";
+window.__CT_DESKTOP__=/*__CT_DESKTOP__*/false;
+window.__CT_STAGE__="bootstrap";
+window.__CT_APP_STARTED__=false;
+if(window.__CT_DESKTOP__)document.documentElement.classList.add("__ct-loading");
+window.__ctStage=function(s){window.__CT_STAGE__=s;};
+window.__ctShowError=function(msg){
+  try{
+    var old=document.getElementById("ct-error"); if(old)old.remove();
+    var d=document.createElement("div"); d.id="ct-error"; d.setAttribute("role","alert");
+    d.style.cssText="position:fixed;inset-inline:16px;top:16px;z-index:9999;background:#1a1207;color:#f5d78e;border:2px solid #e5a93b;border-radius:12px;padding:14px 16px;font-family:system-ui,Arial,sans-serif;direction:rtl;text-align:right;box-shadow:0 10px 30px rgba(0,0,0,.5)";
+    var t=document.createElement("div");
+    t.textContent="משהו השתבש בטעינת LegacyOS — ארקייד DOS (גרסה "+window.__CT_VERSION__+", שלב: "+window.__CT_STAGE__+"). "+String(msg||"");
+    var b=document.createElement("button"); b.type="button"; b.textContent="נסה שוב";
+    b.style.cssText="margin-top:10px;background:#e5a93b;color:#111;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer";
+    b.addEventListener("click",function(){location.reload();});
+    d.appendChild(t); d.appendChild(b);
+    (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+};
+window.addEventListener("error",function(e){
+  if(!window.__CT_APP_STARTED__)window.__ctShowError(e.message||"שגיאת סקריפט");
+});
+window.addEventListener("unhandledrejection",function(e){
+  if(!window.__CT_APP_STARTED__)window.__ctShowError((e.reason&&e.reason.message)||"שגיאה לא מטופלת");
+});
+})();
+</script>
+<style>
+html.__ct-loading body{pointer-events:none}
+#save-indicator{position:fixed;bottom:10px;inset-inline-start:10px;z-index:9998;background:#111827;color:#f9fafb;border:1px solid #f9fafb;border-radius:999px;padding:6px 14px;font:600 13px system-ui,Arial,sans-serif;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LegacyOS — ארקייד DOS</title>
 <meta name="description" content="LegacyOS: מסוף DOS רטרו בדפדפן. ספריית משחקים, העלאת ZIP משלך, שליטה מלאה ומקלדת מגע.">
@@ -88,6 +124,104 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 </style>
 </head>
 <body class="scanlines" data-theme="matrix">
+<div id="save-indicator" role="status">גרסה 2.1.0</div>
+<script>
+/* Desktop save bridge (2.1.0): immediate snapshots to a real file via
+   pywebview (%APPDATA%\LegacyOS\saves\save.json); web = localStorage.
+   No server, no port. Every snapshot carries a seq so an older save can
+   never overwrite a newer one; closing flushes the cached snapshot in
+   Python only (no evaluate_js). */
+(function(){
+"use strict";
+var seq=0,ready=!window.__CT_DESKTOP__,queued=null,lastKey=null,lastObj=null;
+function indicator(text){var e=document.getElementById("save-indicator");if(e)e.textContent=text;}
+window.__ctIndicator=indicator;
+function reason(r){
+  if(!r)return "אין תשובה מהגשר";
+  if(r.reason==="too-large")return "השמירה גדולה מדי";
+  if(r.reason==="bad-shape")return "מבנה שמירה לא תקין";
+  if(r.reason==="empty-over-existing")return "שמירה ריקה נדחתה כדי לא למחוק התקדמות";
+  if(r.error)return String(r.error).slice(0,80);
+  return r.reason||"סיבה לא ידועה";
+}
+function send(key,obj){
+  var stamp=new Date().toLocaleTimeString("he-IL");
+  if(window.__CT_DESKTOP__&&window.pywebview&&window.pywebview.api&&window.pywebview.api.save_save){
+    var mySeq=++seq;var data={};data[key]=obj;
+    window.pywebview.api.save_save(JSON.stringify({version:window.__CT_VERSION__,seq:mySeq,data:data}))
+      .then(function(r){if(mySeq!==seq)return;
+        indicator(r&&r.ok?"נשמר לקובץ ✓ "+stamp:"השמירה לקובץ נכשלה ("+reason(r)+"), נשמר במכשיר");})
+      .catch(function(e){if(mySeq!==seq)return;
+        indicator("השמירה לקובץ נכשלה (גשר: "+String(e&&e.message||e).slice(0,80)+"), נשמר במכשיר");});
+  }else{
+    indicator(window.__CT_DESKTOP__?"נשמר במכשיר (גשר הקובץ לא זמין) ✓ "+stamp:"נשמר ✓ "+stamp);
+  }
+}
+window.__ctPersist=function(key,obj){
+  if(!obj||typeof obj!=="object"||!Object.keys(obj).length)return;
+  lastKey=key;lastObj=obj;
+  if(window.__CT_DESKTOP__&&!ready){queued=[key,obj];return;}
+  send(key,obj);
+};
+window.__ctHydrate=function(key,opts){
+  opts=opts||{};
+  function done(){ready=true;document.documentElement.classList.remove("__ct-loading");
+    if(queued){var q=queued;queued=null;send(q[0],q[1]);}
+    if(opts.onDone)opts.onDone();}
+  if(!window.__CT_DESKTOP__){done();return Promise.resolve();}
+  indicator("טוען שמירה מהקובץ…");
+  return new Promise(function(resolve){
+    var tried=false;
+    function finish(){done();resolve();}
+    function tryBridge(){
+      if(tried)return;
+      if(!(window.pywebview&&window.pywebview.api&&window.pywebview.api.load_save))return;
+      tried=true;
+      window.pywebview.api.load_save().then(function(r){
+        try{
+          var fileObj=(r&&r.ok&&r.data&&typeof r.data==="object")?r.data[key]:null;
+          var localObj=opts.get?opts.get():null;
+          var has=opts.has||function(o){return !!o&&Object.keys(o).length>0;};
+          if(fileObj&&typeof fileObj==="object"&&
+             ((fileObj._savedAt||0)>=(localObj&&localObj._savedAt||0)||
+              (has(fileObj)&&!has(localObj)))){
+            /* File copy wins; device copy merged by keeping the newer
+               of the two, and localStorage mirrors the result. */
+            if(opts.set)opts.set(fileObj);
+            try{localStorage.setItem(key,JSON.stringify(fileObj));}catch(e){}
+            indicator(r.migrated?"השמירה הישנה עברה לקובץ החדש ✓":
+                      r.recovered?"השמירה שוחזרה מגיבוי ✓":"נטען מהקובץ ✓");
+          }else if(localObj&&has(localObj)){
+            /* First desktop run or device copy is newer: migrate it. */
+            queued=[key,localObj];
+            indicator("השמירה מהמכשיר עברה לקובץ ✓");
+          }else if(fileObj&&typeof fileObj==="object"){
+            if(opts.set)opts.set(fileObj);
+            try{localStorage.setItem(key,JSON.stringify(fileObj));}catch(e){}
+          }
+        }catch(e){}
+        finish();
+      }).catch(function(){indicator("גשר הקובץ לא זמין, נשמר במכשיר");finish();});
+    }
+    window.addEventListener("pywebviewready",tryBridge);
+    tryBridge();
+    var poll=setInterval(function(){tryBridge();if(tried)clearInterval(poll);},100);
+    setTimeout(function(){if(!tried){clearInterval(poll);
+      indicator("גשר הקובץ לא זמין, נשמר במכשיר");finish();}},3000);
+  });
+};
+document.addEventListener("click",function(e){
+  var a=e.target.closest?e.target.closest('a[href^="https://"]'):null;
+  if(a&&window.__CT_DESKTOP__&&window.pywebview&&window.pywebview.api&&window.pywebview.api.open_external){
+    e.preventDefault();
+    window.pywebview.api.open_external(a.href).catch(function(){});
+  }
+});
+window.addEventListener("pagehide",function(){
+  if(lastKey&&lastObj&&ready)send(lastKey,lastObj);
+});
+})();
+</script>
 <header>
   <div class="logo">LEGACY_OS<small>V10 // DOS ARCADE</small></div>
   <div class="head-tools">
@@ -289,8 +423,10 @@ function loadState(){
   }catch(e){ /* corrupted storage: start clean, never crash */ }
 }
 function saveState(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify({settings:state.settings, meta:state.meta})); }catch(e){}
-  if(window.LegacyCloud) window.LegacyCloud.schedulePush();
+  const snapshot={settings:state.settings, meta:state.meta, _savedAt:Date.now()};
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(snapshot)); }catch(e){}
+  window.__ctPersist(LS_KEY, snapshot);
+  if(!window.__CT_DESKTOP__ && window.LegacyCloud) window.LegacyCloud.schedulePush();
 }
 function meta(id){ if(!state.meta[id]) state.meta[id]={favorite:false,plays:0,lastPlayed:0}; return state.meta[id]; }
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden");
@@ -813,6 +949,7 @@ function bindData(){
     localStorage.removeItem(LS_KEY); state.meta={};
     state.settings={theme:"matrix",volume:80,muted:false,backend:"dosbox",aspect:"4/3",
       render:"pixelated",cycles:"auto",mouse:"off"};
+    saveState();
     await refreshUploaded(); applySettings(); renderLibrary(); updateStats();
     toast("כל הנתונים נמחקו מהמכשיר.");
   });
@@ -820,7 +957,11 @@ function bindData(){
   window.addEventListener("offline",updateStats);
 }
 async function boot(){
-  loadState(); applySettings(); bindSettings(); bindLibrary(); bindPlayer(); bindData(); buildTouchpad();
+  await window.__ctHydrate(LS_KEY, {
+    get:()=>{ try{ const r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } },
+    has:o=>!!(o&&o.meta&&Object.keys(o.meta).length)
+  });
+  loadState(); window.__CT_APP_STARTED__=true; window.__ctStage("ready"); applySettings(); bindSettings(); bindLibrary(); bindPlayer(); bindData(); buildTouchpad();
   await refreshUploaded(); renderLibrary(); updateStats();
   const lines=["LEGACY_OS BIOS v10 — בדיקת מערכת…","זיכרון: 640K OK (אף אחד לא צריך יותר מזה 😉)",
     "כונן C: ספריית משחקים נטענה","קול: Sound Blaster 16 מוכן","טוען ארקייד DOS…","מוכן. בחר משחק 🎮"];
@@ -832,7 +973,7 @@ async function boot(){
     if(i<lines.length){ el.textContent+=lines[i++]+"\n"; setTimeout(tick,260); }
     else setTimeout(finish,500); };
   tick();
-  if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  if(!window.__CT_DESKTOP__ && "serviceWorker" in navigator && location.protocol.startsWith("http")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
 }
@@ -951,6 +1092,13 @@ window.LegacyCloud = (() => {
     try{ await mods.deleteDoc(mods.doc(db,"users",user.uid,"content",id)); }catch(e){}
   }
   document.addEventListener("DOMContentLoaded", ()=>{
+    if(window.__CT_DESKTOP__){
+      status("גרסת מחשב אופליין: הספרייה נשמרת בקובץ במחשב. התחברות Google וסנכרון ענן זמינים בגרסת האתר.");
+      document.getElementById("btn-signin").addEventListener("click", ()=>{
+        toast("בגרסת ה־EXE אין התחברות Google (אין כתובת אתר לחזרה). הסנכרון זמין באתר; כאן הכול נשמר בקובץ.");
+      });
+      return;
+    }
     document.getElementById("btn-signin").addEventListener("click", async ()=>{
       if(!configured()){ toast("הענן עוד לא הוגדר. צריך ליצור פרויקט Firebase ולמלא הגדרות."); return; }
       if(!auth){ toast("הענן עוד נטען, נסה שוב בעוד רגע."); return; }

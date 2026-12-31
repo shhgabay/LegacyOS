@@ -102,3 +102,22 @@ Pillow and no extra dependencies — even from a clean ZIP download with
 no icons folder. Result: `desktop\dist\LegacyOS.exe`.
 
 [shaharworlds.win — העולמות של שחר](https://shaharworlds.win/)
+
+
+---
+
+## EXE בשיטה הפשוטה — גרסה 2.1.0 / Simple-method EXE — v2.1.0
+
+🔗 [ShaharWorlds | shaharworlds.win](https://shaharworlds.win/)
+
+- דסקטופ: קובץ EXE אחד שלם (`LegacyOS.exe`) שנפתח בלחיצה — כל האפליקציה מוטמעת בתוכו, **בלי שרת מקומי, בלי פורט, בלי המתנה או רענון**, ועובד אופליין. אפשר להעתיק את ה־EXE לבדו לכל תיקייה.
+- בנייה: הרץ `build.bat` בשורש הפרויקט ב־Windows (צריך Python מ־python.org עם "Add to PATH"). הסקריפט מתקין תלויות (wheels בלבד), יוצר אייקונים (`tools/make_icons.py`), בונה עם PyInstaller onefile + pywebview ופותח את `dist`. על כשל הוא עוצר ומדווח בעברית — לעולם לא "הצליח" על כשל. קבצי ה־desktop הישנים נשארו במאגר ולא נמחקו; הבנייה הנוכחית היא מהשורש (`desktop/main.py`).
+- שמירה בדסקטופ: קובץ אמיתי ב־`%APPDATA%\LegacyOS\saves\save.json` (כתיבה אטומית עם מנעול, קובץ זמני ייחודי ומספר סדרה, גיבוי `save.json.bak`, שמירה ריקה לא דורסת שמירה קיימת, קובץ פגום נשמר בצד ומשוחזר מהגיבוי). לוג ב־`%APPDATA%\LegacyOS\logs\legacyos.log`. מחוון "נשמר לקובץ ✓" עם שעה בתחתית המסך (או סיבת כישלון קצרה בעברית). סגירה ב־X מיידית, בלי evaluate_js. בווב השמירה ב־localStorage, והשמירה מהמכשיר מתמזגת עם הקובץ לפי החדשה מביניהן.
+- ספריית המשחקים, ההגדרות והמועדפים עובדים אופליין ונשמרים בקובץ. מנוע ה־DOS (js-dos) והורדת Bubble/חבילות מכתובת נטענים מהרשת רק בלחיצת שחק כשיש אינטרנט; בלי רשת מוצגת שגיאה ברורה והספרייה ממשיכה לעבוד. משחקים שהועלו נשמרים ב־IndexedDB במכשיר. התחברות Google וסנכרון ענן זמינים בגרסת האתר בלבד; ב־EXE אין התחברות אוטומטית.
+- בדיקה אחרי בנייה: פתח את ה־EXE בלי אינטרנט, עשה פעולה ששומרת, ראה "נשמר לקובץ ✓", סגור ב־X ופתח שוב — ההתקדמות נשמרה. ריחוף עכבר על הקובץ מציג פרטי גרסה 2.1.0.
+
+- Desktop: one complete EXE (`LegacyOS.exe`) that opens on a click — the whole app is embedded, **no local server, no port, no wait or refresh**, and it works offline. Copy the EXE alone to any folder.
+- Build: run `build.bat` at the project root on Windows (needs Python from python.org with "Add to PATH"). It installs dependencies (wheels only), generates icons (`tools/make_icons.py`), builds with PyInstaller onefile + pywebview and opens `dist`. On failure it stops and reports in Hebrew — never "Success" on failure. The old desktop files remain in the repo, undeleted; the current build is from the root (`desktop/main.py`).
+- Desktop save: a real file at `%APPDATA%\LegacyOS\saves\save.json` (atomic write with lock, unique tmp file and sequence number, `save.json.bak` backup; an empty save never overwrites an existing one; a corrupted file is kept aside and recovered from backup). Log at `%APPDATA%\LegacyOS\logs\legacyos.log`. A "saved to file ✓" indicator with the time sits at the bottom (or a short Hebrew failure reason). Closing with X is immediate, with no evaluate_js. On the web, saves use localStorage, and device progress merges with the file by whichever is newer.
+- The game library, settings and favorites work offline and save to file. The DOS engine (js-dos) and Bubble/URL package downloads load from the network only when Play is pressed while online; offline, a clear error is shown and the library keeps working. Uploaded games stay in on-device IndexedDB. Google sign-in and cloud sync are web-only; the EXE never signs in automatically.
+- Check after building: open the EXE with no internet, do something that saves, see "saved to file ✓", close with X and reopen — progress persists. Hovering the file shows version 2.1.0 details.

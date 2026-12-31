@@ -1,2 +1,5 @@
+/* LegacyOS player container (the js-dos v8 stylesheet itself loads from CDN). */
 .jsdos-container{position:relative;width:100%;height:100%;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
 canvas.jsdos-canvas{width:100%;height:100%;object-fit:contain}
+#dos-container .jsdos-root{width:100%;height:100%}
+#dos-container canvas{image-rendering:pixelated}

@@ -1,2 +1,6 @@
 desktop
 *.md
+tools/
+tests/
+build.bat
+version_info.txt
