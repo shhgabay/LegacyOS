@@ -6,7 +6,7 @@
 /* LegacyOS bootstrap: first in head, before the app. Diagnostics only. */
 (function(){
 "use strict";
-window.__CT_VERSION__="2.1.0";
+window.__CT_VERSION__="2.1.1";
 window.__CT_DESKTOP__=/*__CT_DESKTOP__*/false;
 window.__CT_STAGE__="bootstrap";
 window.__CT_APP_STARTED__=false;
@@ -30,7 +30,18 @@ window.addEventListener("error",function(e){
   if(!window.__CT_APP_STARTED__)window.__ctShowError(e.message||"שגיאת סקריפט");
 });
 window.addEventListener("unhandledrejection",function(e){
-  if(!window.__CT_APP_STARTED__)window.__ctShowError((e.reason&&e.reason.message)||"שגיאה לא מטופלת");
+  if(!window.__CT_APP_STARTED__)window.__ctShowError("שגיאה בטעינת השמירה: "+String((e&&e.reason&&e.reason.message)||(e&&e.reason)||"סיבה לא ידועה"));
+});
+window.__ctReady=function(){
+  window.__CT_APP_STARTED__=true;
+  window.__ctStage("ready");
+  var old=document.getElementById("ct-error"); if(old)old.remove();
+};
+document.addEventListener("DOMContentLoaded",function(){
+  if(!window.__CT_APP_STARTED__&&window.__CT_STAGE__==="bootstrap")window.__ctStage("dom-ready");
+  setTimeout(function(){
+    if(!window.__CT_APP_STARTED__)window.__ctShowError("האפליקציה לא סיימה להיטען. אפשר לנסות שוב, והנתונים השמורים לא נמחקו.");
+  },8000);
 });
 })();
 </script>
@@ -124,9 +135,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 </style>
 </head>
 <body class="scanlines" data-theme="matrix">
-<div id="save-indicator" role="status">גרסה 2.1.0</div>
+<div id="save-indicator" role="status">גרסה 2.1.1</div>
 <script>
-/* Desktop save bridge (2.1.0): immediate snapshots to a real file via
+/* Desktop save bridge (2.1.1): immediate snapshots to a real file via
    pywebview (%APPDATA%\LegacyOS\saves\save.json); web = localStorage.
    No server, no port. Every snapshot carries a seq so an older save can
    never overwrite a newer one; closing flushes the cached snapshot in
@@ -413,14 +424,18 @@ const BUILTIN = [
   { id:"builtin-dos", name:"מסוף DOS ריק", art:"⌨️", category:"מובנה", desc:"שורת פקודה נקייה של DOSBox. הקלד DIR, HELP, VER…", builtin:true, emptyDos:true }
 ];
 
+function applySaved(p){
+  if(!p || typeof p!=="object" || Array.isArray(p)) return;
+  if(p.settings && typeof p.settings==="object" && !Array.isArray(p.settings))
+    Object.assign(state.settings, p.settings);
+  if(p.meta && typeof p.meta==="object" && !Array.isArray(p.meta))
+    state.meta = p.meta;
+}
 function loadState(){
   try{
     const raw = localStorage.getItem(LS_KEY);
-    if(raw){ const p = JSON.parse(raw);
-      if(p.settings) Object.assign(state.settings, p.settings);
-      if(p.meta) state.meta = p.meta;
-    }
-  }catch(e){ /* corrupted storage: start clean, never crash */ }
+    if(raw) applySaved(JSON.parse(raw));
+  }catch(e){ /* blocked/corrupted storage: start clean, never crash */ }
 }
 function saveState(){
   const snapshot={settings:state.settings, meta:state.meta, _savedAt:Date.now()};
@@ -946,7 +961,7 @@ function bindData(){
     if(!confirm("למחוק את כל המשחקים, המועדפים וההגדרות מהמכשיר הזה? אי אפשר לשחזר.")) return;
     await stopPlayer();
     try{ await idb.clear(); }catch(e){}
-    localStorage.removeItem(LS_KEY); state.meta={};
+    try{ localStorage.removeItem(LS_KEY); }catch(e){} state.meta={};
     state.settings={theme:"matrix",volume:80,muted:false,backend:"dosbox",aspect:"4/3",
       render:"pixelated",cycles:"auto",mouse:"off"};
     saveState();
@@ -957,11 +972,21 @@ function bindData(){
   window.addEventListener("offline",updateStats);
 }
 async function boot(){
+  window.__ctStage("app-start");
+  try{
+  let fromFile=false;
   await window.__ctHydrate(LS_KEY, {
     get:()=>{ try{ const r=localStorage.getItem(LS_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } },
-    has:o=>!!(o&&o.meta&&Object.keys(o.meta).length)
+    /* Apply the file save straight to state: in the embedded about:blank
+       document localStorage is denied (SecurityError), so mirroring to
+       localStorage and re-reading it would silently drop the file save
+       and a later saveState() would overwrite real progress. */
+    set:obj=>{ fromFile=true; applySaved(obj); },
+    has:o=>!!(o&&o.meta&&typeof o.meta==="object"&&Object.keys(o.meta).length)
   });
-  loadState(); window.__CT_APP_STARTED__=true; window.__ctStage("ready"); applySettings(); bindSettings(); bindLibrary(); bindPlayer(); bindData(); buildTouchpad();
+  window.__ctStage("save-loaded");
+  if(!fromFile) loadState();
+  applySettings(); bindSettings(); bindLibrary(); bindPlayer(); bindData(); buildTouchpad();
   await refreshUploaded(); renderLibrary(); updateStats();
   const lines=["LEGACY_OS BIOS v10 — בדיקת מערכת…","זיכרון: 640K OK (אף אחד לא צריך יותר מזה 😉)",
     "כונן C: ספריית משחקים נטענה","קול: Sound Blaster 16 מוכן","טוען ארקייד DOS…","מוכן. בחר משחק 🎮"];
@@ -973,8 +998,12 @@ async function boot(){
     if(i<lines.length){ el.textContent+=lines[i++]+"\n"; setTimeout(tick,260); }
     else setTimeout(finish,500); };
   tick();
+  window.__ctReady();
   if(!window.__CT_DESKTOP__ && "serviceWorker" in navigator && location.protocol.startsWith("http")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+  }catch(e){
+    window.__ctShowError("שגיאת אתחול: "+String((e&&e.message)||e||"סיבה לא ידועה")+". אפשר לנסות שוב, והנתונים השמורים לא נמחקו.");
   }
 }
 document.addEventListener("DOMContentLoaded",boot);

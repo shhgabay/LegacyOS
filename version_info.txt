@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 1, 0, 0),
-    prodvers=(2, 1, 0, 0),
+    filevers=(2, 1, 1, 0),
+    prodvers=(2, 1, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
           '040904B0',
           [StringStruct('CompanyName', 'Shahar Gabay / ShaharWorlds'),
            StringStruct('FileDescription', 'LegacyOS - retro DOS arcade library, offline settings and saves'),
-           StringStruct('FileVersion', '2.1.0'),
+           StringStruct('FileVersion', '2.1.1'),
            StringStruct('InternalName', 'LegacyOS'),
            StringStruct('LegalCopyright', 'Copyright (c) Shahar Gabay / ShaharWorlds'),
            StringStruct('OriginalFilename', 'LegacyOS.exe'),
            StringStruct('ProductName', 'LegacyOS'),
-           StringStruct('ProductVersion', '2.1.0')])
+           StringStruct('ProductVersion', '2.1.1')])
       ]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

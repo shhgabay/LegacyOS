@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 echo ============================================
-echo  LegacyOS 2.1.0 - בניית LegacyOS.exe
+echo  LegacyOS 2.1.1 - בניית LegacyOS.exe
 echo  קובץ אחד שלם, נפתח בלחיצה, עובד בלי אינטרנט.
 echo ============================================
 echo.

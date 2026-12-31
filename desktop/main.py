@@ -1,4 +1,4 @@
-r"""LegacyOS desktop 2.1.0 - single-file EXE, fully embedded app.
+r"""LegacyOS desktop 2.1.1 - single-file EXE, fully embedded app.
 
 No local server, no port, no wait/refresh, works offline.
 The whole web app (index.html: CSS/JS inline) is embedded in the EXE,
@@ -16,7 +16,7 @@ import time
 import traceback
 import webbrowser
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 APP_NAME = "LegacyOS"
 SAVE_KEY = "legacyos-v10"
 LEGACY_SAVE_FILES = ()
